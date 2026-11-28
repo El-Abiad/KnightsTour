@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Knight's Tour</title>
+<style>
+  :root { --bg:#fafaf7; --fg:#222; --muted:#666; --line:#c9c9c0; --accent:#1d4e89; --err:#b00020; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#1c1c1a; --fg:#eee; --muted:#aaa; --line:#444; --accent:#7fb2ee; --err:#ff8a80; }
+  }
+  body { background:var(--bg); color:var(--fg); font-family:system-ui,sans-serif; margin:0; }
+  main { max-width:620px; margin:0 auto; padding:20px 16px 40px; }
+  h1 { font-size:1.4rem; margin:0 0 14px; }
+  .row { display:flex; flex-wrap:wrap; gap:10px 14px; align-items:end; margin-bottom:10px; }
+  label { display:flex; flex-direction:column; gap:3px; font-size:.82rem; color:var(--muted); }
+  input,select,button { font:inherit; padding:6px 9px; background:var(--bg); color:var(--fg);
+    border:1px solid var(--line); border-radius:5px; }
+  input[type=number] { width:6rem; }
+  input[type=range] { padding:0; }
+  button { cursor:pointer; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:var(--bg); }
+  button:disabled { opacity:.45; cursor:default; }
+  .hide { display:none; }
+  #hint { font-size:.82rem; color:var(--muted); margin:0 0 8px; }
+  #status { min-height:1.4em; margin:6px 0 10px; }
+  #status.error { color:var(--err); }
+  canvas { width:100%; max-width:560px; height:auto; display:block; border:1px solid var(--line); }
+</style>
+</head>
+<body>
+<main>
+<h1>Knight's Tour</h1>
+
+<div class="row">
+  <label>Board size (n)<input id="n" type="number" min="1" max="30" value="8"></label>
+  <label>Algorithm
+    <select id="algo">
+      <option value="backtracking">Backtracking</option>
+      <option value="ga">Genetic algorithm (GA)</option>
+      <option value="memetic">Memetic algorithm (MA)</option>
+    </select>
+  </label>
+  <label>Time limit (s)<input id="time_limit" type="number" min="1" max="600" value="30"></label>
+</div>
+
+<div class="row" id="params">
+  <label data-for="ga memetic">Population<input id="pop_size" type="number" min="2" max="2000"></label>
+  <label data-for="ga memetic">Generations<input id="generations" type="number" min="1" max="100000"></label>
+  <label data-for="ga memetic">Mutation rate<input id="mutation_rate" type="number" min="0" max="1" step="0.05"></label>
+  <label data-for="memetic">Local search iters<input id="local_search_iters" type="number" min="0" max="1000"></label>
+</div>
+
+<div class="row">
+  <button id="solve" class="primary">Solve</button>
+  <button id="stop" disabled>Stop</button>
+  <label>Speed<input id="speed" type="range" min="1" max="10" value="5"></label>
+</div>
+
+<p id="hint"></p>
+<div id="status"></div>
+<canvas id="board" width="560" height="560"></canvas>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const canvas = $("board"), ctx = canvas.getContext("2d");
+const DEFAULTS = {
+  ga:     { pop_size: 100, generations: 500, mutation_rate: 0.2, local_search_iters: 10 },
+  memetic:{ pop_size: 30,  generations: 100, mutation_rate: 0.2, local_search_iters: 10 },
+};
+let n = 8, start = [0, 0], busy = false;
+let jobId = null, pollTimer = null, stepTimer = null;
+
+function setStatus(text, isError) { $("status").textContent = text; $("status").className = isError ? "error" : ""; }
+function cellSize() { return canvas.width / n; }
+function centre(r, c) { const s = cellSize(); return [c * s + s / 2, r * s + s / 2]; }
+
+function setBusy(flag) {
+  busy = flag;
+  $("solve").disabled = flag; $("stop").disabled = !flag;
+  for (const id of ["n", "algo", "time_limit", "pop_size", "generations", "mutation_rate", "local_search_iters"])
+    $(id).disabled = flag;
+}
+
+function drawEmpty() {
+  const s = cellSize();
+  for (let r = 0; r < n; r++)
+    for (let c = 0; c < n; c++) {
+      ctx.fillStyle = (r + c) % 2 === 0 ? "#f0d9b5" : "#b58863";
+      ctx.fillRect(c * s, r * s, s, s);
+    }
+  ctx.strokeStyle = "#2e8b57"; ctx.lineWidth = 3;
+  ctx.strokeRect(start[1] * s + 2, start[0] * s + 2, s - 4, s - 4);
+}
+
+function readN() {
+  const v = Number($("n").value);
+  if (!Number.isInteger(v) || v < 1 || v > 30) { setStatus("n must be a whole number from 1 to 30.", true); return null; }
+  return v;
+}
+
+function refreshBoard() {
+  const v = readN();
+  if (v === null) return;
+  if (v !== n) start = [0, 0];
+  n = v;
+  if ($("algo").value === "ga") start = [0, 0];
+  drawEmpty();
+}
+
+function onAlgoChange() {
+  const algo = $("algo").value;
+  document.querySelectorAll("[data-for]").forEach(el =>
+    el.classList.toggle("hide", !el.dataset.for.split(" ").includes(algo)));
+  if (DEFAULTS[algo]) for (const [k, v] of Object.entries(DEFAULTS[algo])) $(k).value = v;
+  $("hint").textContent = algo === "ga"
+    ? "The GA always starts from the top-left square."
+    : "Click a square on the board to choose the start.";
+  refreshBoard();
+}
+
+canvas.addEventListener("click", ev => {
+  if (busy || $("algo").value === "ga") return;
+  const box = canvas.getBoundingClientRect(), s = box.width / n;
+  start = [Math.min(n - 1, Math.floor((ev.clientY - box.top) / s)),
+           Math.min(n - 1, Math.floor((ev.clientX - box.left) / s))];
+  drawEmpty();
+});
+
+// ---------- talking to the server ----------
+async function post(url, body) {
+  const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" },
+                                 body: JSON.stringify(body) });
+  return { ok: res.ok, data: await res.json() };
+}
+
+async function solve() {
+  refreshBoard();
+  if (readN() === null) return;
+  drawEmpty();
+  setBusy(true);
+  setStatus("Starting...");
+  const body = { algo: $("algo").value, n, row: start[0], col: start[1] };
+  for (const id of ["time_limit", "pop_size", "generations", "mutation_rate", "local_search_iters"])
+    if ($(id).value !== "") body[id] = Number($(id).value);
+  try {
+    const { ok, data } = await post("/api/start", body);
+    if (!ok) { setBusy(false); setStatus(data.error, true); return; }
+    jobId = data.id;
+    poll();
+  } catch (err) {
+    setBusy(false);
+    setStatus("Can't reach the server. Is ui/server.py running?", true);
+  }
+}
+
+async function poll() {
+  try {
+    const res = await fetch("/api/result?id=" + jobId);
+    const r = await res.json();
+    if (r.status === "running") {
+      setStatus("Solving... " + r.elapsed + " s (press Stop to cancel)");
+      pollTimer = setTimeout(poll, 300);
+    } else if (r.status === "done") {
+      animate(r);
+    } else if (r.status === "timeout") {
+      setBusy(false); setStatus("Timed out after " + r.limit + " s with no result. Try a smaller n or a longer limit.", true);
+    } else if (r.status === "error") {
+      setBusy(false); setStatus("Solver crashed: " + r.error, true);
+    } else {
+      setBusy(false); setStatus("Stopped.");
+    }
+  } catch (err) {
+    setBusy(false); setStatus("Lost the connection to the server.", true);
+  }
+}
+
+async function stop() {
+  clearTimeout(pollTimer);
+  clearTimeout(stepTimer);
+  if (jobId !== null) {
+    try { await post("/api/stop", { id: jobId }); } catch (e) {} 
+  }
+  jobId = null;
+  setBusy(false);
+  setStatus("Stopped.");
+}
+
+// ---------- drawing the tour ----------
+function dot(sq, i, current) {
+  const s = cellSize(), [x, y] = centre(sq[0], sq[1]), rad = Math.min(10, s * 0.15);
+  ctx.fillStyle = current ? "#c0392b" : "#1d4e89";
+  ctx.beginPath(); ctx.arc(x, y, rad, 0, 2 * Math.PI); ctx.fill();
+}
+
+function segment(a, b) {
+  const s = cellSize(), rad = Math.min(10, s * 0.15);
+  const [x1, y1] = centre(a[0], a[1]), [x2, y2] = centre(b[0], b[1]);
+  const len = Math.hypot(x2 - x1, y2 - y1), dx = (x2 - x1) / len, dy = (y2 - y1) / len;
+  ctx.strokeStyle = "#1d4e89"; ctx.lineWidth = Math.min(6, Math.max(1, s / 14));
+  ctx.beginPath(); 
+  ctx.moveTo(x1 + dx * rad, y1 + dy * rad); 
+  ctx.lineTo(x2 - dx * rad, y2 - dy * rad); 
+  ctx.stroke();
+}
+
+function animate(r) {
+  const path = r.path, total = n * n;
+  const finish = () => {
+    setBusy(false); jobId = null;
+    const info = "(" + r.seconds + " s)";
+    if (r.success) setStatus("Full tour found: " + total + " squares " + info);
+    else if (path.length === 0) setStatus("No tour exists from this start square " + info);
+    else setStatus("No full tour. Best path visits " + path.length + " of " + total + " squares " + info);
+  };
+  if (path.length === 0) { finish(); return; }
+  setStatus("Drawing the tour...");
+  const s = cellSize();
+  const delay = Math.max(5, Math.floor((600 / Math.pow($("speed").value, 1.4)) * Math.min(1, 64 / total)));
+  let i = 0;
+  const step = () => {
+    if (i > 0) { 
+      segment(path[i - 1], path[i]); 
+      dot(path[i - 1], i - 1, false); 
+    }
+    dot(path[i], i, true);
+    i++;
+    if (i < path.length) 
+      stepTimer = setTimeout(step, delay); 
+    else 
+      finish();
+  };
+  step();
+}
+
+$("solve").addEventListener("click", solve);
+$("stop").addEventListener("click", stop);
+$("n").addEventListener("change", refreshBoard);
+$("algo").addEventListener("change", onAlgoChange);
+onAlgoChange();
+</script>
+</body>
+</html>
