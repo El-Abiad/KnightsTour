@@ -194,12 +194,15 @@ function dot(sq, i, current) {
   ctx.beginPath(); ctx.arc(x, y, rad, 0, 2 * Math.PI); ctx.fill();
 }
 
-function segment(a, b) {                       // line between the edges of two dots
+function segment(a, b) {
   const s = cellSize(), rad = Math.min(10, s * 0.15);
   const [x1, y1] = centre(a[0], a[1]), [x2, y2] = centre(b[0], b[1]);
   const len = Math.hypot(x2 - x1, y2 - y1), dx = (x2 - x1) / len, dy = (y2 - y1) / len;
   ctx.strokeStyle = "#1d4e89"; ctx.lineWidth = Math.min(6, Math.max(1, s / 14));
-  ctx.beginPath(); ctx.moveTo(x1 + dx * rad, y1 + dy * rad); ctx.lineTo(x2 - dx * rad, y2 - dy * rad); ctx.stroke();
+  ctx.beginPath(); 
+  ctx.moveTo(x1 + dx * rad, y1 + dy * rad); 
+  ctx.lineTo(x2 - dx * rad, y2 - dy * rad); 
+  ctx.stroke();
 }
 
 function animate(r) {
@@ -217,10 +220,16 @@ function animate(r) {
   const delay = Math.max(5, Math.floor((600 / Math.pow($("speed").value, 1.4)) * Math.min(1, 64 / total)));
   let i = 0;
   const step = () => {
-    if (i > 0) { segment(path[i - 1], path[i]); dot(path[i - 1], i - 1, false); }
+    if (i > 0) { 
+      segment(path[i - 1], path[i]); 
+      dot(path[i - 1], i - 1, false); 
+    }
     dot(path[i], i, true);
     i++;
-    if (i < path.length) stepTimer = setTimeout(step, delay); else finish();
+    if (i < path.length) 
+      stepTimer = setTimeout(step, delay); 
+    else 
+      finish();
   };
   step();
 }
