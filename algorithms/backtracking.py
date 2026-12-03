@@ -1,5 +1,5 @@
-from imports import KNIGHT_MOVES
-from imports import in_bounds, get_valid_neighbors
+from algorithms.imports import KNIGHT_MOVES
+from algorithms.imports import in_bounds, get_valid_neighbors
 
 
 def order_children(

@@ -1,6 +1,6 @@
 import random
 
-from imports import get_valid_neighbors, is_neighbor
+from algorithms.imports import get_valid_neighbors, is_neighbor
 
 
 
