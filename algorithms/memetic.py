@@ -1,7 +1,7 @@
 import random
 import time
 
-from imports import get_valid_neighbors, in_bounds
+from algorithms.imports import get_valid_neighbors, in_bounds
 
 Position = tuple[int, int]
 Path = list[Position]
