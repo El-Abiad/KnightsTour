@@ -2,11 +2,16 @@ import sys
 from pathlib import Path
 import matplotlib.pyplot as plt
 
-sys.path.insert(0, str(Path(__file__).resolve().parent / "test"))
+
 from test_data import TESTS
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "test"))
+
+from algorithms.backtracking import knightstour_backtrack
 from algorithms.genetic import genetic_algorithm
 from algorithms.memetic import memetic_algorithm
-
 
 def average(histories):
     longest = max(len(h) for h in histories)
@@ -47,6 +52,9 @@ for cfg in TESTS:
         ax.legend()
 
     fig.tight_layout()
-    fig.savefig(f"test{cfg['test']}_plot.png")
+    out_dir = Path("test/plots")
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    fig.savefig(out_dir / f"test{cfg['test']}_plot.png")
 
 plt.show()
