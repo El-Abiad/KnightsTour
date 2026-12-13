@@ -1,11 +1,12 @@
 import random
-
 from algorithms.imports import get_valid_neighbors, is_neighbor
 
 
 
 def fitness(path):
     return len(path)
+
+
 
 def generate_path(pos: tuple[int, int], n: int):
     path = [pos]
