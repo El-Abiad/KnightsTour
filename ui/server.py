@@ -37,7 +37,7 @@ def worker(conn, p):
             path = memetic_algorithm(p["n"], pop_size=p["pop_size"], generations=p["generations"],
                                      mutation_rate=p["mutation_rate"],
                                      local_search_iters=p["local_search_iters"],
-                                     start=start, time_limit=p["time_limit"] * 0.8)
+                                     time_limit=p["time_limit"] * 0.8)
         seconds = round(time.perf_counter() - began, 3)
         conn.send({"ok": True, "path": [list(sq) for sq in (path or [])], "seconds": seconds})
     except Exception as err:

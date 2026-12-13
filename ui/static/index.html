@@ -48,7 +48,7 @@
   <label data-for="ga memetic">Population<input id="pop_size" type="number" min="2" max="2000"></label>
   <label data-for="ga memetic">Generations<input id="generations" type="number" min="1" max="100000"></label>
   <label data-for="ga memetic">Mutation rate<input id="mutation_rate" type="number" min="0" max="1" step="0.05"></label>
-  <label data-for="memetic">Local search iters<input id="local_search_iters" type="number" min="0" max="1000"></label>
+  <label data-for="memetic">Local search iterations<input id="local_search_iters" type="number" min="0" max="1000"></label>
 </div>
 
 <div class="row">
@@ -105,7 +105,7 @@ function refreshBoard() {
   if (v === null) return;
   if (v !== n) start = [0, 0];
   n = v;
-  if ($("algo").value === "ga") start = [0, 0];
+  if (["ga", "memetic"].includes($("algo").value)) start = [0, 0];
   drawEmpty();
 }
 
@@ -116,12 +116,14 @@ function onAlgoChange() {
   if (DEFAULTS[algo]) for (const [k, v] of Object.entries(DEFAULTS[algo])) $(k).value = v;
   $("hint").textContent = algo === "ga"
     ? "The GA always starts from the top-left square."
-    : "Click a square on the board to choose the start.";
+    : algo === "memetic"
+      ? "The memetic algorithm starts from the top-left square and applies local search to genetic candidates."
+      : "Click a square on the board to choose the start.";
   refreshBoard();
 }
 
 canvas.addEventListener("click", ev => {
-  if (busy || $("algo").value === "ga") return;
+  if (busy || ["ga", "memetic"].includes($("algo").value)) return;
   const box = canvas.getBoundingClientRect(), s = box.width / n;
   start = [Math.min(n - 1, Math.floor((ev.clientY - box.top) / s)),
            Math.min(n - 1, Math.floor((ev.clientX - box.left) / s))];
