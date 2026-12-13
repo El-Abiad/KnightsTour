@@ -110,12 +110,13 @@ def remove_bad(population: list):
 def get_best(population: list):
     return max(population, key=fitness)
 
-def genetic_algorithm(pop_size: int, n: int, generations: int, mutation_rate: float):
+def genetic_algorithm(pop_size: int, n: int, generations: int, mutation_rate: float, history=None):
     population = initialize_population(pop_size, n)
 
     while(generations):
         best = get_best(population)
-
+        if history is not None:
+            history.append(fitness(best))
         if fitness(best) == n * n:
             return best
         

@@ -42,6 +42,7 @@ def memetic_algorithm(
     mutation_rate: float = 0.2,
     local_search_iters: int = 10,
     time_limit: float | None = None,
+    history: list | None = None,
 ):
     if n < 1:
         return []
@@ -51,6 +52,8 @@ def memetic_algorithm(
 
     for _ in range(generations):
         best = get_best(population)
+        if history is not None:
+            history.append(fitness(best))
         if fitness(best) == n * n:
             return best
         if deadline is not None and time.monotonic() >= deadline:
