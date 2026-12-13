@@ -26,7 +26,7 @@ TESTS = [
     {
         "test": 3,
         "n": 6,
-        "start": (2, 3),
+        "start": (0, 0),
         "time_limit": 15.0,
         "trials": 5,
         "pop_size": 80,
@@ -62,7 +62,7 @@ TESTS = [
     {
         "test": 6,
         "n": 8,
-        "start": (3, 4),
+        "start": (0, 0),
         "time_limit": 20.0,
         "trials": 5,
         "pop_size": 150,

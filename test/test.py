@@ -8,6 +8,14 @@ from pathlib import Path
 
 from test_data import TESTS
 
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "test"))
+
+from algorithms.backtracking import knightstour_backtrack
+from algorithms.genetic import genetic_algorithm
+from algorithms.memetic import memetic_algorithm
+
 ROOT = Path(__file__).resolve().parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
